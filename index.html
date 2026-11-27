@@ -1,0 +1,2220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LifeOS · 个人生活驾驶舱与思绪分诊台</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .pill-btn {
+      transition: all 0.15s ease;
+    }
+    .pill-btn:active {
+      transform: scale(0.97);
+    }
+    .tab-active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .tab-inactive {
+      background-color: transparent;
+      color: #475569;
+    }
+    .tab-inactive:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.45); }
+      70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+    .recording-pulse {
+      animation: pulse-ring 1.4s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="compass" class="w-4 h-4"></i>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate">LifeOS 驾驶舱</h1>
+        </div>
+        <span id="header-top3-badge" class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-100">
+          今日必做 0/3
+        </span>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btn-quick-capture" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs sm:text-sm font-medium hover:bg-slate-800 shadow-sm">
+          <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+          <span>速记/倾倒</span>
+        </button>
+        <button id="btn-open-wechat" type="button" class="pill-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs sm:text-sm font-medium hover:bg-emerald-100" title="一键生成微信清单">
+          <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">微信协同</span>
+        </button>
+        <button id="btn-sync-now" type="button" class="hidden pill-btn inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-700 border border-sky-200 text-xs sm:text-sm font-medium hover:bg-sky-100" title="立即拉取 iPhone 语音并双向同步">
+          <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">拉取同步</span>
+        </button>
+        <button id="btn-open-obsidian" type="button" class="pill-btn inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium hover:bg-slate-200" title="云端同步 / iPhone 联动 / Obsidian 导出">
+          <i data-lucide="cloud" class="w-3.5 h-3.5"></i>
+          <span id="cloud-status-label" class="hidden sm:inline">云同步/联动</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Navigation Bar -->
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 pb-2.5 pt-1">
+      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar" aria-label="主导航">
+        <button data-tab="cockpit" type="button" class="nav-tab tab-active pill-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium">
+          <i data-lucide="gauge" class="w-3.5 h-3.5"></i>
+          <span>今日驾驶舱</span>
+        </button>
+        <button data-tab="triage" type="button" class="nav-tab tab-inactive pill-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium">
+          <i data-lucide="brain" class="w-3.5 h-3.5"></i>
+          <span>思绪分诊台</span>
+          <span id="nav-inbox-count" class="ml-0.5 px-1.5 py-0.2 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">0</span>
+        </button>
+        <button data-tab="routines" type="button" class="nav-tab tab-inactive pill-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium">
+          <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+          <span>固定节律</span>
+        </button>
+        <button data-tab="projects" type="button" class="nav-tab tab-inactive pill-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium">
+          <i data-lucide="folder-kanban" class="w-3.5 h-3.5"></i>
+          <span>长线项目</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- ==================== TAB 1: TODAY COCKPIT ==================== -->
+    <section id="view-cockpit" class="space-y-5">
+      <!-- Context & Energy Selector -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">你当下处于什么场景与电量？</h2>
+            <p class="text-xs text-slate-500 mt-0.5">系统会自动隐藏不合时宜的杂事，帮你消除选择困难</p>
+          </div>
+          <span id="cockpit-date-label" class="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md"></span>
+        </div>
+        <div id="context-filter-bar" class="flex flex-wrap gap-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Next Best Action Spotlight -->
+      <div id="spotlight-card" class="bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white rounded-2xl p-5 shadow-md">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Today Top 3 Hard Cap -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-indigo-600"></span>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">今日必做（硬上限 3 件）</h2>
+          </div>
+          <span id="top3-counter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700">0 / 3</span>
+        </div>
+        <div id="top3-list" class="space-y-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Filtered Tasks for Current Context -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <h2 id="context-list-title" class="text-sm sm:text-base font-bold text-slate-900">当前场景可执行清单</h2>
+            <span id="context-list-count" class="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">0</span>
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none">
+            <input id="toggle-show-done" type="checkbox" class="rounded border-slate-300 text-slate-900 focus:ring-slate-900" />
+            <span>显示已完成</span>
+          </label>
+        </div>
+        <div id="context-task-list" class="space-y-2">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: MIND TRIAGE & PRIORITY MATRIX ==================== -->
+    <section id="view-triage" class="hidden space-y-5">
+      <!-- Brain Dump & Voice Input -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">大脑倾倒区（支持语音直录或粘贴 iPhone 语音乱麻）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">别管顺序和格式，把脑子里乱七八糟的事一次性倒进来，系统帮你自动拆分成独立卡片</p>
+          </div>
+          <button id="btn-voice-dictate" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100">
+            <i data-lucide="mic" class="w-3.5 h-3.5"></i>
+            <span id="voice-btn-label">开始语音听写</span>
+          </button>
+        </div>
+        <textarea id="brain-dump-input" rows="3" placeholder="例如：明天得问问义乌4S店报废补贴怎么走流程，还有家里酸奶快没了得让阿姨买，对了病历生成器植体型号那块得再加一个快捷键，另外周五晚上想带儿子打会儿羽毛球..." class="w-full rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2 mt-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btn-smart-split" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs sm:text-sm font-medium hover:bg-slate-800">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>一键拆解并进入分诊</span>
+            </button>
+            <button id="btn-add-single" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium hover:bg-slate-200">
+              <span>作为单条存入收件箱</span>
+            </button>
+          </div>
+          <button id="btn-fill-sample-dump" type="button" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium underline underline-offset-2">
+            填入一段示例语音乱麻试试
+          </button>
+        </div>
+      </div>
+
+      <!-- Guided 3-Question Priority Triage Card -->
+      <div class="bg-white rounded-2xl border border-indigo-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center">
+              <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+            </span>
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">三步思绪分诊（认清轻重缓急）</h2>
+              <p class="text-xs text-slate-500">每次只面对 1 件事，点 3 下按钮，自动算出优先级与归属</p>
+            </div>
+          </div>
+          <span id="triage-queue-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">待分诊 0 条</span>
+        </div>
+
+        <div id="triage-card-container">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- 2x2 Eisenhower Priority Matrix -->
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">全局优先级雷达（四象限透视）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">一眼看清哪些是真正高价值的事，哪些只是占用焦虑的噪音</p>
+          </div>
+          <span id="matrix-total-badge" class="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">共 0 项未完成</span>
+        </div>
+        <div id="priority-matrix-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ROUTINES ==================== -->
+    <section id="view-routines" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">固定节律模板（不用每天重复动脑）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">把育儿作息、家庭采购、每周复盘固化成流水线，一键重置循环使用</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-reset-routines" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium hover:bg-slate-200">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>全部重置勾选</span>
+            </button>
+            <button id="btn-add-routine-open" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span>新增节律项</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="routines-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: LONG-TERM PROJECTS ==================== -->
+    <section id="view-projects" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">长线项目卡（告别翻聊天记录找上下文）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">每张卡只盯住 3 件事：当前卡点、下一步最小动作、已定决策</p>
+          </div>
+          <button id="btn-add-project-open" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-medium hover:bg-slate-800">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>新建项目卡</span>
+          </button>
+        </div>
+
+        <div id="projects-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL: WECHAT COLLABORATION ==================== -->
+  <div id="modal-wechat" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col max-h-[88vh]">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+            <i data-lucide="message-square-share" class="w-4 h-4"></i>
+          </span>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">一键生成微信协同清单</h3>
+        </div>
+        <button data-close-modal="modal-wechat" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-2">选择发送对象模板</label>
+          <div class="flex flex-wrap gap-2">
+            <button data-wechat-preset="family" type="button" class="wechat-preset-btn pill-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-600 text-white">👨‍👩‍👧‍👦 发给家人（育儿+采购+协作）</button>
+            <button data-wechat-preset="nanny" type="button" class="wechat-preset-btn pill-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">🛒 发给阿姨（采购+餐食提醒）</button>
+            <button data-wechat-preset="all" type="button" class="wechat-preset-btn pill-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200">📋 仅今日必做</button>
+          </div>
+        </div>
+        <div>
+          <label for="wechat-preview-text" class="block text-xs font-semibold text-slate-600 mb-1.5">可直接粘贴到微信的文本（支持微调）</label>
+          <textarea id="wechat-preview-text" rows="10" class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"></textarea>
+        </div>
+      </div>
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button data-close-modal="modal-wechat" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-200">关闭</button>
+        <button id="btn-copy-wechat" type="button" class="pill-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 text-white text-xs sm:text-sm font-semibold hover:bg-emerald-700 shadow-sm">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          <span>一键复制去微信粘贴</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CLOUD SYNC, IPHONE & OBSIDIAN ==================== -->
+  <div id="modal-obsidian" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-xl border border-slate-200 overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center">
+            <i data-lucide="cloud" class="w-4 h-4"></i>
+          </span>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">双端云同步 · iPhone 语音联动 · Obsidian</h3>
+        </div>
+        <button data-close-modal="modal-obsidian" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="px-5 pt-3 flex gap-2 border-b border-slate-100 overflow-x-auto no-scrollbar">
+        <button data-obs-tab="cloud" type="button" class="obs-tab-btn shrink-0 pb-2.5 px-2 text-xs sm:text-sm font-semibold border-b-2 border-slate-900 text-slate-900">☁️ 双端云同步</button>
+        <button data-obs-tab="iphone" type="button" class="obs-tab-btn shrink-0 pb-2.5 px-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800">📱 iPhone 快捷指令</button>
+        <button data-obs-tab="md" type="button" class="obs-tab-btn shrink-0 pb-2.5 px-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800">📥 Obsidian 导出</button>
+        <button data-obs-tab="backup" type="button" class="obs-tab-btn shrink-0 pb-2.5 px-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800">💾 JSON 备份</button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4">
+        <!-- Sub-tab: Cloud Sync (Scheme B - Private GitHub Gist + Comments) -->
+        <div id="obs-panel-cloud" class="space-y-3.5">
+          <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 text-xs leading-relaxed">
+            <strong>方案 B 零服务器同步原理：</strong>用你的免费私人 <strong>GitHub Secret Gist</strong> 作为中转站。iPhone 侧边键说完语音直接静默 POST 为一条私密评论（零冲突、3秒完成）；电脑和手机打开 LifeOS 时自动吸干语音进「思绪分诊台」，并双向同步全部任务与项目。
+          </div>
+
+          <div class="space-y-2.5">
+            <div>
+              <label for="cloud-token-input" class="block text-xs font-semibold text-slate-700 mb-1">1. GitHub Personal Access Token（仅需勾选 <code class="px-1 py-0.5 bg-slate-100 rounded">gist</code> 权限）</label>
+              <input id="cloud-token-input" type="password" placeholder="粘贴你的 ghp_... 密钥（仅存在当前设备本地）" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+            <div>
+              <label for="cloud-gist-input" class="block text-xs font-semibold text-slate-700 mb-1">2. 私密空间 ID（Gist ID，首次留空点下方“一键初始化”自动生成）</label>
+              <input id="cloud-gist-input" type="text" placeholder="首次配置留空即可，另一台设备直接填同一个 ID" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs sm:text-sm font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-cloud-init" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>一键初始化私密云端空间</span>
+            </button>
+            <button id="btn-cloud-save-pull" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 text-white text-xs font-semibold hover:bg-sky-700">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>保存配置并立即拉取同步</span>
+            </button>
+            <button id="btn-cloud-test-voice" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold hover:bg-emerald-100">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>模拟一条 iPhone 语音推送</span>
+            </button>
+            <button id="btn-cloud-disconnect" type="button" class="pill-btn inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium hover:bg-rose-50 hover:text-rose-700">
+              <span>清除本机密钥</span>
+            </button>
+          </div>
+
+          <div id="cloud-sync-log" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-600 font-mono">
+            当前状态：尚未连接云端（仅保存在本机浏览器）
+          </div>
+        </div>
+
+        <!-- Sub-tab: iPhone Shortcut -->
+        <div id="obs-panel-iphone" class="hidden space-y-3.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+            <strong>配置完成后：</strong>在医院走廊或带娃间隙，按一下 iPhone 17 Pro Max 侧边操作按钮说完话，无需打开任何 App，3 秒静默直达你的 LifeOS「思绪分诊台」。
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-800">快捷指令专用推送接口（自动填入你的空间 ID）</span>
+              <button id="btn-copy-shortcut-url" type="button" class="pill-btn px-2.5 py-1 rounded-md bg-slate-900 text-white text-[11px] font-semibold hover:bg-slate-800">复制 URL</button>
+            </div>
+            <input id="shortcut-url-preview" type="text" readonly class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-mono text-slate-700" />
+            <div class="flex items-center justify-between gap-2 pt-1">
+              <span class="text-xs font-bold text-slate-800">请求头 Authorization 值</span>
+              <button id="btn-copy-shortcut-auth" type="button" class="pill-btn px-2.5 py-1 rounded-md bg-slate-200 text-slate-800 text-[11px] font-semibold hover:bg-slate-300">复制 Header 值</button>
+            </div>
+            <input id="shortcut-auth-preview" type="text" readonly class="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-mono text-slate-700" />
+          </div>
+
+          <ol class="list-decimal list-inside space-y-2 text-xs">
+            <li>打开 iPhone <strong>「快捷指令」</strong> App，点右上角 <code>+</code> 新建，命名为 <strong>「LifeOS 语音速记」</strong>。</li>
+            <li>添加操作 1：搜索 <strong>「听写文本」</strong>（语言选中文，停止聆听选“停顿时”）。</li>
+            <li>添加操作 2：搜索 <strong>「获取 URL 内容」</strong>，展开配置：
+              <ul class="list-disc list-inside pl-4 mt-1 space-y-1 text-slate-600">
+                <li>URL：粘贴上方复制的推送接口 URL</li>
+                <li>方法：选 <strong>POST</strong></li>
+                <li>请求头：新增 1 项，键填 <code>Authorization</code>，值粘贴上方复制的 <code>Bearer ghp_...</code></li>
+                <li>请求体：选 <strong>JSON</strong>，新增 1 项文本，键填 <code>body</code>，值选择变量 <strong>「听写文本」</strong></li>
+              </ul>
+            </li>
+            <li>添加操作 3（可选）：搜索 <strong>「显示通知」</strong>，内容写 <code>已静默存入 LifeOS 分诊台</code>。</li>
+            <li>前往 iPhone <strong>设置 → 操作按钮 → 快捷指令</strong>，选中「LifeOS 语音速记」即可完成！</li>
+          </ol>
+        </div>
+
+        <!-- Sub-tab: Markdown -->
+        <div id="obs-panel-md" class="hidden space-y-3">
+          <p class="text-xs text-slate-600">生成带标准 YAML Frontmatter（含 L2 隐私分级标签）的纯文本 Markdown，直接存入你的 Obsidian 个人数据湖。</p>
+          <textarea id="obsidian-md-preview" rows="11" readonly class="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs font-mono text-slate-800 focus:outline-none"></textarea>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-copy-md" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>复制 Markdown</span>
+            </button>
+            <button id="btn-download-md" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 text-xs font-semibold hover:bg-indigo-100">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>下载 .md 文件存入本地</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub-tab: JSON Backup -->
+        <div id="obs-panel-backup" class="hidden space-y-3">
+          <p class="text-xs text-slate-600">除了云端同步，你也可以随时导出完整 JSON 备份文件用于离线冷备份。</p>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-export-json" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>导出完整 JSON 备份</span>
+            </button>
+            <label class="pill-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold hover:bg-slate-200 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>导入 JSON 恢复</span>
+              <input id="input-import-json" type="file" accept=".json" class="hidden" />
+            </label>
+            <button id="btn-reset-demo" type="button" class="pill-btn inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>重置为初始示例数据</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD ROUTINE ITEM ==================== -->
+  <div id="modal-routine" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">新增固定节律项</h3>
+        <button data-close-modal="modal-routine" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-add-routine" class="p-5 space-y-3.5">
+        <div>
+          <label for="routine-group-select" class="block text-xs font-semibold text-slate-600 mb-1">归属节律组</label>
+          <select id="routine-group-select" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900">
+            <option value="kids">🏠 工作日育儿节律</option>
+            <option value="grocery">🛒 每周家庭常备采购</option>
+            <option value="review">🧭 周末 10 分钟复盘</option>
+          </select>
+        </div>
+        <div>
+          <label for="routine-title-input" class="block text-xs font-semibold text-slate-600 mb-1">事项内容</label>
+          <input id="routine-title-input" type="text" required placeholder="例如：检查如实酸奶和鸡蛋库存" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <input id="routine-wechat-check" type="checkbox" class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-600" />
+          <span>加入“微信协同清单”（方便发给家人/阿姨）</span>
+        </label>
+        <div class="flex justify-end gap-2 pt-2">
+          <button data-close-modal="modal-routine" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">添加</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADD PROJECT CARD ==================== -->
+  <div id="modal-project" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">新建长线项目卡</h3>
+        <button data-close-modal="modal-project" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="form-add-project" class="p-5 space-y-3.5">
+        <div>
+          <label for="proj-name-input" class="block text-xs font-semibold text-slate-600 mb-1">项目名称</label>
+          <input id="proj-name-input" type="text" required placeholder="例如：寒假全家短途出行规划" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label for="proj-blocker-input" class="block text-xs font-semibold text-slate-600 mb-1">当前卡点</label>
+          <input id="proj-blocker-input" type="text" placeholder="例如：还没确定具体放假日期" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label for="proj-next-input" class="block text-xs font-semibold text-slate-600 mb-1">下一步最小物理动作</label>
+          <input id="proj-next-input" type="text" required placeholder="例如：问配偶确认休假窗口" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div>
+          <label for="proj-decision-input" class="block text-xs font-semibold text-slate-600 mb-1">已定关键决策（逗号分隔，可选）</label>
+          <input id="proj-decision-input" type="text" placeholder="例如：自驾为主，单程不超过3小时" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button data-close-modal="modal-project" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">创建项目卡</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'lifeos_personal_cockpit_v1';
+
+      const CONTEXTS = [
+        { id: 'all', label: '⚡ 全部今日', desc: '全局视图' },
+        { id: 'clinic', label: '🏥 门诊间隙', desc: '5分钟碎片' },
+        { id: 'family', label: '🏠 下班带娃', desc: '家庭与协同' },
+        { id: 'deep', label: '💻 晚间独处', desc: '高脑力推进' },
+        { id: 'low', label: '😴 电量见底', desc: '低脑力杂事' }
+      ];
+
+      const PRIORITY_META = {
+        P0: {
+          label: 'P0 · 立刻做',
+          short: '重要且紧急',
+          badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
+          quadrantTitle: '🔥 第一象限：重要且紧急（P0）',
+          quadrantSub: '高影响 + 紧迫，优先塞进今日必做 Top 3',
+          quadrantBorder: 'border-rose-200 bg-rose-50/30'
+        },
+        P1: {
+          label: 'P1 · 重点推进',
+          short: '重要不紧急',
+          badgeClass: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+          quadrantTitle: '🎯 第二象限：重要不紧急（P1）',
+          quadrantSub: '真正决定生活质量的杠杆事，安排晚间或整块时间',
+          quadrantBorder: 'border-indigo-200 bg-indigo-50/30'
+        },
+        P2: {
+          label: 'P2 · 顺手清/委派',
+          short: '日常必要',
+          badgeClass: 'bg-amber-50 text-amber-800 border-amber-200',
+          quadrantTitle: '⚡ 第三象限：日常杂事与协同（P2）',
+          quadrantSub: '门诊碎片/低电量时批量清掉，或一键微信委派',
+          quadrantBorder: 'border-amber-200 bg-amber-50/30'
+        },
+        P3: {
+          label: 'P3 · 暂缓灵感池',
+          short: '低优/念头',
+          badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
+          quadrantTitle: '🧊 第四象限：暂缓与灵感池（P3）',
+          quadrantSub: '先放着不占今天脑容量，周末复盘再看要不要做',
+          quadrantBorder: 'border-slate-200 bg-slate-50/60'
+        }
+      };
+
+      function getDefaultState() {
+        return {
+          activeTab: 'cockpit',
+          activeContext: 'all',
+          showDone: false,
+          spotlightSkipIndex: 0,
+          wechatPreset: 'family',
+          inbox: [
+            { id: 'inb-1', text: '给义乌父母整理一份2-3款备选车型的对比要点（突出安全、好开、有面子）', createdAt: '今天 14:20' },
+            { id: 'inb-2', text: '晚上和阿姨确认这周买菜清单，酸奶快喝完了顺便补一箱', createdAt: '今天 16:05' },
+            { id: 'inb-3', text: '研究下要不要给 Obsidian 加一个每周自动归档模板（不急）', createdAt: '今天 18:40' }
+          ],
+          tasks: [
+            {
+              id: 't-1',
+              title: '确认义乌旧车报废补贴办理材料清单',
+              priority: 'P0',
+              context: 'clinic',
+              pinnedTop3: true,
+              shareWechat: false,
+              done: false,
+              reason: '核心家庭项目 + 时效窗口'
+            },
+            {
+              id: 't-2',
+              title: '今晚 21:00 前帮儿子收尾作业，推进 21:30 睡前准备',
+              priority: 'P0',
+              context: 'family',
+              pinnedTop3: true,
+              shareWechat: true,
+              done: false,
+              reason: '高价值育儿节律，直接影响睡眠与长高'
+            },
+            {
+              id: 't-3',
+              title: '下单补货家里常备酸奶与鸡蛋（或微信发阿姨代买）',
+              priority: 'P2',
+              context: 'low',
+              pinnedTop3: false,
+              shareWechat: true,
+              done: false,
+              reason: '5分钟机械杂事，低电量顺手清'
+            },
+            {
+              id: 't-4',
+              title: '梳理个人数据湖 L0-L3 目录结构并在 Obsidian 建好骨架',
+              priority: 'P1',
+              context: 'deep',
+              pinnedTop3: true,
+              shareWechat: false,
+              done: false,
+              reason: '长期复利项目，适合晚间安静时推进'
+            },
+            {
+              id: 't-5',
+              title: '检查 iPhone 17 Pro Max 常用银行/微信备份迁移是否收尾',
+              priority: 'P2',
+              context: 'low',
+              pinnedTop3: false,
+              shareWechat: false,
+              done: false,
+              reason: '低脑力收尾杂事'
+            },
+            {
+              id: 't-6',
+              title: '周末约一场和儿子的羽毛球时间',
+              priority: 'P1',
+              context: 'family',
+              pinnedTop3: false,
+              shareWechat: true,
+              done: false,
+              reason: '重要不紧急：亲子运动与专注力培养'
+            },
+            {
+              id: 't-7',
+              title: '口腔病历生成器：记录下次要优化的快捷键体验细节',
+              priority: 'P3',
+              context: 'deep',
+              pinnedTop3: false,
+              shareWechat: false,
+              done: false,
+              reason: '先存灵感池，不打断今天主线'
+            }
+          ],
+          routines: [
+            { id: 'r-1', group: 'kids', title: '07:10 起床 + 早餐每人一个鸡蛋', done: true, shareWechat: false },
+            { id: 'r-2', group: 'kids', title: '08:20 前送达学校/幼儿园', done: true, shareWechat: false },
+            { id: 'r-3', group: 'kids', title: '晚饭后每人一杯酸奶 + 20:30 作业收尾', done: false, shareWechat: true },
+            { id: 'r-4', group: 'kids', title: '21:30 准时洗漱上床，减少拖延', done: false, shareWechat: true },
+            { id: 'r-5', group: 'grocery', title: '检查鸡蛋、牛奶、酸奶剩余库存', done: false, shareWechat: true },
+            { id: 'r-6', group: 'grocery', title: '与阿姨沟通本周孩子喜欢的菜品搭配', done: false, shareWechat: true },
+            { id: 'r-7', group: 'review', title: '清空思绪收件箱，淘汰伪需求', done: false, shareWechat: false },
+            { id: 'r-8', group: 'review', title: '导出本周 LifeOS Markdown 存入 Obsidian', done: false, shareWechat: false }
+          ],
+          projects: [
+            {
+              id: 'p-1',
+              name: '义乌父母换车决策',
+              status: '推进中',
+              blocker: '需平衡“有面子”与“母亲日常好开/安全”两项诉求',
+              nextAction: '筛选 2 款 5 米内、好上手的候选车发给父母看外观与空间',
+              decisions: ['车位限长约 5 米可装家充', '走旧车报废补贴', '主要 2 人代步、节假日偶有 6 人出行']
+            },
+            {
+              id: 'p-2',
+              name: '个人本地数据湖（Obsidian）',
+              status: '推进中',
+              blocker: '先把日常输入习惯跑顺，再逐步完善自动化归档',
+              nextAction: '每天睡前点一次 LifeOS 导出 Markdown 放进 Vault',
+              decisions: ['零代码可视化优先', '纯文本 Markdown/CSV', 'L0-L3 隐私分级 + BitLocker/Cryptomator']
+            },
+            {
+              id: 'p-3',
+              name: '口腔门诊病历生成器迭代',
+              status: '稳定运行',
+              blocker: '暂无硬阻塞，按临床实际手感小步微调',
+              nextAction: '收集本周门诊使用时的 1-2 个摩擦点记入收件箱',
+              decisions: ['兼容 E看牙导出', 'FDI 牙位顺序与胶囊网格交互']
+            },
+            {
+              id: 'p-4',
+              name: 'iPhone 17 Pro Max 干净迁移',
+              status: '收尾中',
+              blocker: '确认高频 App 通知与快捷指令配置完成',
+              nextAction: '把侧边操作按钮绑定到语音速记快捷指令',
+              decisions: ['全新干净启动不整机克隆', '精简通知减少打扰']
+            }
+          ]
+        };
+      }
+
+      let state = loadState();
+      let triageDraft = {
+        impact: 'high',   // high | medium | low
+        urgency: 'now',   // now | week | later
+        context: 'clinic',
+        shareWechat: false
+      };
+
+      // Speech recognition state
+      let recognition = null;
+      let isRecording = false;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.tasks) && Array.isArray(parsed.inbox)) {
+              return Object.assign(getDefaultState(), parsed);
+            }
+          }
+        } catch (e) {
+          // Ignore storage error in sandboxed contexts
+        }
+        return getDefaultState();
+      }
+
+      const CLOUD_CFG_KEY = 'lifeos_cloud_cfg_v1';
+      let cloudCfg = loadCloudCfg();
+      let syncTimer = null;
+      let isSyncing = false;
+
+      function loadCloudCfg() {
+        try {
+          const raw = localStorage.getItem(CLOUD_CFG_KEY);
+          if (raw) {
+            const p = JSON.parse(raw);
+            return { token: p.token || '', gistId: p.gistId || '', lastSync: p.lastSync || '' };
+          }
+        } catch (e) {}
+        return { token: '', gistId: '', lastSync: '' };
+      }
+
+      function saveCloudCfg() {
+        try {
+          localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify(cloudCfg));
+        } catch (e) {}
+        updateCloudUI();
+      }
+
+      function isCloudReady() {
+        return Boolean(cloudCfg.token && cloudCfg.gistId);
+      }
+
+      function updateCloudUI(statusText) {
+        const label = document.getElementById('cloud-status-label');
+        const syncNowBtn = document.getElementById('btn-sync-now');
+        const logEl = document.getElementById('cloud-sync-log');
+        const urlEl = document.getElementById('shortcut-url-preview');
+        const authEl = document.getElementById('shortcut-auth-preview');
+
+        if (syncNowBtn) {
+          syncNowBtn.classList.toggle('hidden', !isCloudReady());
+        }
+        if (label) {
+          if (isSyncing) {
+            label.textContent = '同步中...';
+          } else if (isCloudReady()) {
+            label.textContent = '☁️ 已连接';
+          } else {
+            label.textContent = '云同步/联动';
+          }
+        }
+        if (logEl) {
+          if (statusText) {
+            logEl.textContent = statusText;
+          } else if (isCloudReady()) {
+            logEl.textContent = '已连接私密 Gist (' + cloudCfg.gistId.slice(0, 8) + '...) · 上次同步：' + (cloudCfg.lastSync || '尚未同步');
+          } else {
+            logEl.textContent = '当前状态：尚未连接云端（仅保存在本机浏览器）';
+          }
+        }
+        if (urlEl) {
+          urlEl.value = cloudCfg.gistId
+            ? 'https://api.github.com/gists/' + cloudCfg.gistId + '/comments'
+            : '请先在左侧“双端云同步”完成一键初始化，此处会自动生成专属 URL';
+        }
+        if (authEl) {
+          authEl.value = cloudCfg.token
+            ? 'Bearer ' + cloudCfg.token
+            : 'Bearer 你的_GitHub_Token';
+        }
+      }
+
+      function ghHeaders() {
+        return {
+          'Authorization': 'Bearer ' + cloudCfg.token,
+          'Accept': 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        };
+      }
+
+      async function pushStateToCloud(silent) {
+        if (!isCloudReady()) return;
+        isSyncing = true;
+        updateCloudUI('正在推送最新状态到云端...');
+        try {
+          state.updatedAt = Date.now();
+          const res = await fetch('https://api.github.com/gists/' + encodeURIComponent(cloudCfg.gistId), {
+            method: 'PATCH',
+            headers: ghHeaders(),
+            body: JSON.stringify({
+              files: {
+                'lifeos_state.json': { content: JSON.stringify(state, null, 2) }
+              }
+            })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          cloudCfg.lastSync = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+          saveCloudCfg();
+          if (!silent) showToast('已同步到云端！', 'success');
+        } catch (err) {
+          updateCloudUI('⚠️ 云端推送失败：' + err.message + '（请检查网络或 Token 权限）');
+          if (!silent) showToast('云端推送失败，请检查 Token 权限或网络', 'warn');
+        } finally {
+          isSyncing = false;
+          updateCloudUI();
+        }
+      }
+
+      async function syncFromCloud(silent) {
+        if (!isCloudReady()) {
+          if (!silent) showToast('请先填写 Token 和 Gist ID', 'warn');
+          return;
+        }
+        isSyncing = true;
+        updateCloudUI('正在拉取云端数据与 iPhone 语音速记...');
+        try {
+          // 1. Pull main state
+          const res = await fetch('https://api.github.com/gists/' + encodeURIComponent(cloudCfg.gistId), {
+            headers: ghHeaders()
+          });
+          if (!res.ok) throw new Error('读取空间失败 HTTP ' + res.status);
+          const gist = await res.json();
+          const fileObj = gist.files && gist.files['lifeos_state.json'];
+          if (fileObj && fileObj.content) {
+            const remote = JSON.parse(fileObj.content);
+            if (remote && Array.isArray(remote.tasks)) {
+              const localTs = state.updatedAt || 0;
+              const remoteTs = remote.updatedAt || 0;
+              if (remoteTs >= localTs) {
+                state = Object.assign(getDefaultState(), remote);
+              }
+            }
+          }
+
+          // 2. Pull iPhone voice notes posted as Gist comments
+          const cRes = await fetch('https://api.github.com/gists/' + encodeURIComponent(cloudCfg.gistId) + '/comments?per_page=50', {
+            headers: ghHeaders()
+          });
+          let pulledCount = 0;
+          if (cRes.ok) {
+            const comments = await cRes.json();
+            if (Array.isArray(comments) && comments.length > 0) {
+              for (let i = 0; i < comments.length; i++) {
+                const c = comments[i];
+                const body = (c.body || '').trim();
+                if (body) {
+                  const parts = splitMessyText(body);
+                  const tStr = c.created_at
+                    ? new Date(c.created_at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+                    : '刚刚';
+                  parts.forEach(function (txt) {
+                    state.inbox.unshift({ id: uid('inb'), text: txt, createdAt: 'iPhone ' + tStr });
+                    pulledCount += 1;
+                  });
+                }
+                // Delete processed comment so it won't duplicate next sync
+                try {
+                  await fetch('https://api.github.com/gists/' + encodeURIComponent(cloudCfg.gistId) + '/comments/' + c.id, {
+                    method: 'DELETE',
+                    headers: ghHeaders()
+                  });
+                } catch (delErr) {}
+              }
+            }
+          }
+
+          if (pulledCount > 0) {
+            state.activeTab = 'triage';
+            state.updatedAt = Date.now();
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            await pushStateToCloud(true);
+            renderAll();
+            showToast('🎙️ 已拉取 ' + pulledCount + ' 条 iPhone 语音速记进入分诊台！', 'success');
+          } else {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+            renderAll();
+            cloudCfg.lastSync = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+            saveCloudCfg();
+            if (!silent) showToast('云端已是最新状态', 'success');
+          }
+        } catch (err) {
+          updateCloudUI('⚠️ 拉取失败：' + err.message);
+          if (!silent) showToast('同步失败：' + err.message, 'warn');
+        } finally {
+          isSyncing = false;
+          updateCloudUI();
+        }
+      }
+
+      async function initPrivateGist() {
+        const tokenInput = document.getElementById('cloud-token-input');
+        const token = tokenInput ? tokenInput.value.trim() : '';
+        if (!token) {
+          showToast('请先粘贴你的 GitHub Token（勾选 gist 权限）', 'warn');
+          return;
+        }
+        cloudCfg.token = token;
+        isSyncing = true;
+        updateCloudUI('正在创建你的专属私密云端空间...');
+        try {
+          state.updatedAt = Date.now();
+          const res = await fetch('https://api.github.com/gists', {
+            method: 'POST',
+            headers: ghHeaders(),
+            body: JSON.stringify({
+              description: 'LifeOS Personal Sync Vault (Private)',
+              public: false,
+              files: {
+                'lifeos_state.json': { content: JSON.stringify(state, null, 2) }
+              }
+            })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status + '（请确认 Token 勾选了 gist 权限）');
+          const data = await res.json();
+          cloudCfg.gistId = data.id;
+          cloudCfg.lastSync = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+          saveCloudCfg();
+          const gistInput = document.getElementById('cloud-gist-input');
+          if (gistInput) gistInput.value = data.id;
+          showToast('🎉 私密云端空间创建成功！现在去“iPhone 快捷指令”复制 URL 即可', 'success');
+        } catch (err) {
+          updateCloudUI('⚠️ 初始化失败：' + err.message);
+          showToast('创建失败：' + err.message, 'warn');
+        } finally {
+          isSyncing = false;
+          updateCloudUI();
+        }
+      }
+
+      function saveState() {
+        state.updatedAt = Date.now();
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          // Ignore storage error
+        }
+        if (isCloudReady()) {
+          if (syncTimer) clearTimeout(syncTimer);
+          syncTimer = setTimeout(function () {
+            pushStateToCloud(true);
+          }, 1800);
+        }
+      }
+
+      function uid(prefix) {
+        return prefix + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(message, tone) {
+        const container = document.getElementById('toast-container');
+        if (!container) return;
+        const el = document.createElement('div');
+        const toneClasses = tone === 'warn'
+          ? 'bg-amber-900 text-amber-50 border-amber-700'
+          : tone === 'success'
+            ? 'bg-emerald-900 text-emerald-50 border-emerald-700'
+            : 'bg-slate-900 text-white border-slate-700';
+        el.className = 'pointer-events-auto px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-medium shadow-lg transition-all duration-200 max-w-xs ' + toneClasses;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(function () {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(6px)';
+          setTimeout(function () { el.remove(); }, 220);
+        }, 2600);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast(successMsg || '已复制到剪贴板', 'success');
+          }).catch(function () {
+            fallbackCopy(text, successMsg);
+          });
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg || '已复制到剪贴板', 'success');
+        } catch (e) {
+          showToast('自动复制受限，请手动全选文本框复制', 'warn');
+        }
+        document.body.removeChild(ta);
+      }
+
+      function computeTriagePriority(impact, urgency) {
+        if (impact === 'high' && urgency === 'now') {
+          return { priority: 'P0', reason: '核心影响 + 今明必须 → 建议塞进今日 Top 3' };
+        }
+        if (impact === 'high') {
+          return { priority: 'P1', reason: '核心影响 + 非燃眉之急 → 安排整块时间重点推进' };
+        }
+        if (impact === 'medium') {
+          return { priority: 'P2', reason: '日常必要杂事 → 碎片/低电量顺手清，或微信协同' };
+        }
+        return { priority: 'P3', reason: '低影响/念头 → 存入灵感池，不占用今天精力' };
+      }
+
+      function getContextLabel(ctxId) {
+        const found = CONTEXTS.find(function (c) { return c.id === ctxId; });
+        return found ? found.label : '⚡ 通用';
+      }
+
+      function formatDateStr() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        return y + '-' + m + '-' + day + ' ' + weekdays[d.getDay()];
+      }
+
+      // ==================== RENDERING ====================
+
+      function renderAll() {
+        renderHeaderAndTabs();
+        renderCockpit();
+        renderTriageView();
+        renderRoutines();
+        renderProjects();
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      function renderHeaderAndTabs() {
+        const pinnedActive = state.tasks.filter(function (t) { return t.pinnedTop3 && !t.done; }).length;
+        const pinnedTotal = state.tasks.filter(function (t) { return t.pinnedTop3; }).length;
+        const headerBadge = document.getElementById('header-top3-badge');
+        if (headerBadge) {
+          headerBadge.textContent = '今日必做 ' + (pinnedTotal - pinnedActive) + '/' + pinnedTotal + '（上限3）';
+        }
+
+        const inboxBadge = document.getElementById('nav-inbox-count');
+        if (inboxBadge) {
+          inboxBadge.textContent = String(state.inbox.length);
+          inboxBadge.className = state.inbox.length > 0
+            ? 'ml-0.5 px-1.5 py-0.2 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800'
+            : 'ml-0.5 px-1.5 py-0.2 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-500';
+        }
+
+        document.querySelectorAll('.nav-tab').forEach(function (btn) {
+          const isMatch = btn.getAttribute('data-tab') === state.activeTab;
+          btn.classList.toggle('tab-active', isMatch);
+          btn.classList.toggle('tab-inactive', !isMatch);
+        });
+
+        ['cockpit', 'triage', 'routines', 'projects'].forEach(function (tab) {
+          const sec = document.getElementById('view-' + tab);
+          if (sec) {
+            sec.classList.toggle('hidden', state.activeTab !== tab);
+          }
+        });
+      }
+
+      function renderCockpit() {
+        const dateEl = document.getElementById('cockpit-date-label');
+        if (dateEl) dateEl.textContent = formatDateStr();
+
+        // Context filter bar
+        const filterBar = document.getElementById('context-filter-bar');
+        if (filterBar) {
+          filterBar.innerHTML = CONTEXTS.map(function (ctx) {
+            const active = state.activeContext === ctx.id;
+            const count = state.tasks.filter(function (t) {
+              return !t.done && (ctx.id === 'all' || t.context === ctx.id);
+            }).length;
+            return (
+              '<button type="button" data-context="' + ctx.id + '" class="ctx-pill pill-btn inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium border ' +
+              (active
+                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100') +
+              '">' +
+              '<span>' + escapeHtml(ctx.label) + '</span>' +
+              '<span class="text-[11px] px-1.5 py-0.2 rounded-full ' + (active ? 'bg-white/20 text-white' : 'bg-white text-slate-500') + '">' + count + '</span>' +
+              '</button>'
+            );
+          }).join('');
+        }
+
+        // Spotlight (Next Best Action)
+        const spotlightEl = document.getElementById('spotlight-card');
+        if (spotlightEl) {
+          const pOrder = { P0: 1, P1: 2, P2: 3, P3: 4 };
+          const candidates = state.tasks
+            .filter(function (t) {
+              return !t.done && (state.activeContext === 'all' || t.context === state.activeContext);
+            })
+            .sort(function (a, b) {
+              if (a.pinnedTop3 !== b.pinnedTop3) return a.pinnedTop3 ? -1 : 1;
+              return (pOrder[a.priority] || 9) - (pOrder[b.priority] || 9);
+            });
+
+          if (candidates.length === 0) {
+            spotlightEl.innerHTML =
+              '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+              '  <div>' +
+              '    <div class="text-xs font-semibold uppercase tracking-wider text-emerald-300 mb-1">此刻清零</div>' +
+              '    <h3 class="text-base sm:text-lg font-bold">当前场景下没有待办卡着你，可以安心休息或切换场景。</h3>' +
+              '  </div>' +
+              '  <button type="button" id="btn-spotlight-goto-triage" class="pill-btn shrink-0 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-semibold text-white">去分诊台看看 (' + state.inbox.length + ')</button>' +
+              '</div>';
+          } else {
+            const idx = state.spotlightSkipIndex % candidates.length;
+            const pick = candidates[idx];
+            const pm = PRIORITY_META[pick.priority] || PRIORITY_META.P2;
+            spotlightEl.innerHTML =
+              '<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
+              '  <div class="space-y-1.5 min-w-0">' +
+              '    <div class="flex flex-wrap items-center gap-2">' +
+              '      <span class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-500/30 text-indigo-100 border border-indigo-400/30">此刻最建议先做这 1 件事</span>' +
+              '      <span class="text-[11px] text-slate-300">' + escapeHtml(pm.label) + ' · ' + escapeHtml(getContextLabel(pick.context)) + '</span>' +
+              '    </div>' +
+              '    <h3 class="text-base sm:text-lg font-bold leading-snug text-white">' + escapeHtml(pick.title) + '</h3>' +
+              '    <p class="text-xs text-slate-300">' + escapeHtml(pick.reason || '按当前场景与优先级自动推荐') + '</p>' +
+              '  </div>' +
+              '  <div class="flex items-center gap-2 shrink-0">' +
+              '    <button type="button" data-complete-id="' + pick.id + '" class="btn-spot-done pill-btn inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-bold shadow-sm">' +
+              '      <i data-lucide="check" class="w-4 h-4"></i><span>搞定了</span>' +
+              '    </button>' +
+              (candidates.length > 1
+                ? '<button type="button" id="btn-spot-next" class="pill-btn inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-medium"><span>换一个</span></button>'
+                : '') +
+              '  </div>' +
+              '</div>';
+          }
+        }
+
+        // Top 3 Hard Cap List
+        const top3Tasks = state.tasks.filter(function (t) { return t.pinnedTop3; });
+        const top3Counter = document.getElementById('top3-counter');
+        if (top3Counter) {
+          top3Counter.textContent = top3Tasks.length + ' / 3';
+        }
+        const top3List = document.getElementById('top3-list');
+        if (top3List) {
+          if (top3Tasks.length === 0) {
+            top3List.innerHTML = '<div class="text-xs text-slate-400 py-4 text-center border border-dashed border-slate-200 rounded-xl">今日必做为空。从下方清单点星标选出最多 3 件真正重要的事。</div>';
+          } else {
+            top3List.innerHTML = top3Tasks.map(function (t) { return renderTaskRow(t, true); }).join('');
+          }
+        }
+
+        // Filtered Context Task List
+        const filtered = state.tasks.filter(function (t) {
+          if (!state.showDone && t.done) return false;
+          if (state.activeContext !== 'all' && t.context !== state.activeContext) return false;
+          return true;
+        });
+
+        const listTitle = document.getElementById('context-list-title');
+        if (listTitle) {
+          listTitle.textContent = state.activeContext === 'all'
+            ? '全部待办清单'
+            : getContextLabel(state.activeContext) + ' · 可执行清单';
+        }
+        const listCount = document.getElementById('context-list-count');
+        if (listCount) listCount.textContent = String(filtered.length);
+
+        const showDoneToggle = document.getElementById('toggle-show-done');
+        if (showDoneToggle) showDoneToggle.checked = state.showDone;
+
+        const contextListEl = document.getElementById('context-task-list');
+        if (contextListEl) {
+          if (filtered.length === 0) {
+            contextListEl.innerHTML = '<div class="text-xs text-slate-400 py-5 text-center border border-dashed border-slate-200 rounded-xl">该场景暂无待办，去“思绪分诊台”倒几条想法进来吧。</div>';
+          } else {
+            const pOrder = { P0: 1, P1: 2, P2: 3, P3: 4 };
+            const sorted = filtered.slice().sort(function (a, b) {
+              if (a.done !== b.done) return a.done ? 1 : -1;
+              return (pOrder[a.priority] || 9) - (pOrder[b.priority] || 9);
+            });
+            contextListEl.innerHTML = sorted.map(function (t) { return renderTaskRow(t, false); }).join('');
+          }
+        }
+      }
+
+      function renderTaskRow(t, isTop3Section) {
+        const pm = PRIORITY_META[t.priority] || PRIORITY_META.P2;
+        return (
+          '<div class="group flex items-start sm:items-center justify-between gap-3 p-3 rounded-xl border transition ' +
+          (t.done
+            ? 'bg-slate-50 border-slate-100 opacity-65'
+            : isTop3Section
+              ? 'bg-indigo-50/35 border-indigo-200/80 hover:border-indigo-300'
+              : 'bg-white border-slate-200/80 hover:border-slate-300') +
+          '">' +
+          '  <div class="flex items-start gap-3 min-w-0 flex-1">' +
+          '    <button type="button" data-action="toggle-done" data-id="' + t.id + '" class="mt-0.5 w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition ' +
+          (t.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 hover:border-slate-900 bg-white') +
+          '" title="完成/取消完成">' +
+          (t.done ? '<i data-lucide="check" class="w-3.5 h-3.5"></i>' : '') +
+          '    </button>' +
+          '    <div class="min-w-0 flex-1">' +
+          '      <div class="text-sm font-medium leading-snug ' + (t.done ? 'line-through text-slate-400' : 'text-slate-900') + '">' + escapeHtml(t.title) + '</div>' +
+          '      <div class="flex flex-wrap items-center gap-1.5 mt-1.5">' +
+          '        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold border ' + pm.badgeClass + '">' + escapeHtml(pm.label) + '</span>' +
+          '        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-100 text-slate-600">' + escapeHtml(getContextLabel(t.context)) + '</span>' +
+          (t.shareWechat ? '<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">🤝 微信协同</span>' : '') +
+          '      </div>' +
+          '    </div>' +
+          '  </div>' +
+          '  <div class="flex items-center gap-1 shrink-0">' +
+          '    <button type="button" data-action="toggle-top3" data-id="' + t.id + '" class="p-1.5 rounded-lg transition ' +
+          (t.pinnedTop3 ? 'text-indigo-600 bg-indigo-50 hover:bg-indigo-100' : 'text-slate-400 hover:text-indigo-600 hover:bg-slate-100') +
+          '" title="' + (t.pinnedTop3 ? '移出今日必做' : '置顶为今日必做（上限3）') + '">' +
+          '      <i data-lucide="star" class="w-4 h-4 ' + (t.pinnedTop3 ? 'fill-indigo-600' : '') + '"></i>' +
+          '    </button>' +
+          '    <button type="button" data-action="toggle-wechat" data-id="' + t.id + '" class="p-1.5 rounded-lg transition ' +
+          (t.shareWechat ? 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100' : 'text-slate-400 hover:text-emerald-600 hover:bg-slate-100') +
+          '" title="标记/取消微信协同">' +
+          '      <i data-lucide="users" class="w-4 h-4"></i>' +
+          '    </button>' +
+          '    <button type="button" data-action="delete-task" data-id="' + t.id + '" class="p-1.5 rounded-lg text-slate-300 hover:text-rose-600 hover:bg-rose-50 transition" title="删除">' +
+          '      <i data-lucide="trash-2" class="w-4 h-4"></i>' +
+          '    </button>' +
+          '  </div>' +
+          '</div>'
+        );
+      }
+
+      function renderTriageView() {
+        const queueBadge = document.getElementById('triage-queue-badge');
+        if (queueBadge) {
+          queueBadge.textContent = '待分诊 ' + state.inbox.length + ' 条';
+        }
+
+        const container = document.getElementById('triage-card-container');
+        if (container) {
+          if (state.inbox.length === 0) {
+            container.innerHTML =
+              '<div class="py-7 px-4 text-center rounded-xl bg-emerald-50/50 border border-dashed border-emerald-200">' +
+              '  <div class="text-sm font-bold text-emerald-800">🎉 收件箱已清空，思绪很干净！</div>' +
+              '  <p class="text-xs text-emerald-700 mt-1">有新想法时随时在上方语音倾倒，系统会自动帮你拆解分流。</p>' +
+              '</div>';
+          } else {
+            const current = state.inbox[0];
+            const calc = computeTriagePriority(triageDraft.impact, triageDraft.urgency);
+            const pm = PRIORITY_META[calc.priority];
+
+            container.innerHTML =
+              '<div class="space-y-4">' +
+              '  <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">' +
+              '    <div class="flex items-center justify-between gap-2 mb-1">' +
+              '      <span class="text-[11px] font-semibold text-slate-400">当前正在理清第 1 / ' + state.inbox.length + ' 条 · ' + escapeHtml(current.createdAt) + '</span>' +
+              '      <button type="button" id="btn-triage-drop" class="text-xs text-rose-600 hover:text-rose-800 font-medium">这只是焦虑噪音，直接删掉</button>' +
+              '    </div>' +
+              '    <input id="triage-edit-text" type="text" value="' + escapeHtml(current.text) + '" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-2 text-sm sm:text-base font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-600" />' +
+              '  </div>' +
+
+              '  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' +
+              '    <div class="space-y-1.5">' +
+              '      <div class="text-xs font-bold text-slate-700">1. 这件事真正重要吗？</div>' +
+              '      <div class="flex flex-col gap-1.5">' +
+              renderTriagePill('impact', 'high', '🔥 核心影响（家人/健康/关键项目）') +
+              renderTriagePill('impact', 'medium', '📌 日常必要（生活运转/杂事）') +
+              renderTriagePill('impact', 'low', '🌫️ 可做可不做（伪需求/念头）') +
+              '      </div>' +
+              '    </div>' +
+
+              '    <div class="space-y-1.5">' +
+              '      <div class="text-xs font-bold text-slate-700">2. 时间窗口有多紧？</div>' +
+              '      <div class="flex flex-col gap-1.5">' +
+              renderTriagePill('urgency', 'now', '⏰ 今明必须处理') +
+              renderTriagePill('urgency', 'week', '📅 本周抽空推进') +
+              renderTriagePill('urgency', 'later', '🧊 随时 / 以后再说') +
+              '      </div>' +
+              '    </div>' +
+
+              '    <div class="space-y-1.5">' +
+              '      <div class="text-xs font-bold text-slate-700">3. 适合在什么场景做？</div>' +
+              '      <div class="flex flex-col gap-1.5">' +
+              renderTriagePill('context', 'clinic', '🏥 门诊间隙（5分钟）') +
+              renderTriagePill('context', 'family', '🏠 下班带娃（家庭）') +
+              renderTriagePill('context', 'deep', '💻 晚间独处（高脑力）') +
+              renderTriagePill('context', 'low', '😴 电量见底（低脑力）') +
+              '      </div>' +
+              '    </div>' +
+              '  </div>' +
+
+              '  <div class="p-3.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between gap-3 ' + pm.badgeClass + '">' +
+              '    <div>' +
+              '      <div class="text-xs font-bold">系统分诊结论：' + escapeHtml(pm.label) + '</div>' +
+              '      <div class="text-xs opacity-90 mt-0.5">' + escapeHtml(calc.reason) + '</div>' +
+              '    </div>' +
+              '    <div class="flex flex-wrap items-center gap-2 shrink-0">' +
+              '      <label class="inline-flex items-center gap-1.5 text-xs font-medium bg-white/80 text-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-200 cursor-pointer">' +
+              '        <input id="triage-wechat-toggle" type="checkbox" ' + (triageDraft.shareWechat ? 'checked' : '') + ' class="rounded border-slate-300 text-emerald-600" />' +
+              '        <span>🤝 加入微信协同</span>' +
+              '      </label>' +
+              '      <button type="button" id="btn-triage-confirm" class="pill-btn px-4 py-2 rounded-lg bg-slate-900 text-white text-xs sm:text-sm font-semibold hover:bg-slate-800 shadow-sm">确认归档，看下一条</button>' +
+              '    </div>' +
+              '  </div>' +
+              '</div>';
+          }
+        }
+
+        // Priority Matrix (2x2)
+        const activeTasks = state.tasks.filter(function (t) { return !t.done; });
+        const matrixTotal = document.getElementById('matrix-total-badge');
+        if (matrixTotal) matrixTotal.textContent = '共 ' + activeTasks.length + ' 项未完成';
+
+        const grid = document.getElementById('priority-matrix-grid');
+        if (grid) {
+          grid.innerHTML = ['P0', 'P1', 'P2', 'P3'].map(function (pKey) {
+            const pm = PRIORITY_META[pKey];
+            const items = activeTasks.filter(function (t) { return t.priority === pKey; });
+            return (
+              '<div class="rounded-xl border p-3.5 flex flex-col gap-2.5 ' + pm.quadrantBorder + '">' +
+              '  <div class="flex items-start justify-between gap-2">' +
+              '    <div>' +
+              '      <div class="text-xs sm:text-sm font-bold text-slate-900">' + escapeHtml(pm.quadrantTitle) + '</div>' +
+              '      <div class="text-[11px] text-slate-500 mt-0.5">' + escapeHtml(pm.quadrantSub) + '</div>' +
+              '    </div>' +
+              '    <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-white text-slate-700 border border-slate-200">' + items.length + '</span>' +
+              '  </div>' +
+              '  <div class="space-y-1.5">' +
+              (items.length === 0
+                ? '<div class="text-xs text-slate-400 italic py-2">暂无事项</div>'
+                : items.map(function (t) {
+                    return (
+                      '<div class="bg-white rounded-lg border border-slate-200/80 px-2.5 py-2 flex items-center justify-between gap-2">' +
+                      '  <div class="min-w-0">' +
+                      '    <div class="text-xs font-medium text-slate-800 truncate">' + escapeHtml(t.title) + '</div>' +
+                      '    <div class="text-[11px] text-slate-400 mt-0.5">' + escapeHtml(getContextLabel(t.context)) + (t.pinnedTop3 ? ' · ⭐今日必做' : '') + '</div>' +
+                      '  </div>' +
+                      '  <button type="button" data-action="toggle-top3" data-id="' + t.id + '" class="shrink-0 text-[11px] font-semibold px-2 py-1 rounded-md border ' +
+                      (t.pinnedTop3 ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100') +
+                      '">' + (t.pinnedTop3 ? '已置顶' : '+Top3') + '</button>' +
+                      '</div>'
+                    );
+                  }).join('')) +
+              '  </div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+      }
+
+      function renderTriagePill(field, value, label) {
+        const active = triageDraft[field] === value;
+        return (
+          '<button type="button" data-triage-field="' + field + '" data-triage-val="' + value + '" class="triage-pill pill-btn text-left px-3 py-2 rounded-lg text-xs font-medium border ' +
+          (active
+            ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
+            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50') +
+          '">' + escapeHtml(label) + '</button>'
+        );
+      }
+
+      function renderRoutines() {
+        const container = document.getElementById('routines-container');
+        if (!container) return;
+
+        const groups = [
+          { id: 'kids', title: '🏠 工作日育儿节律', sub: '作息、早餐、作业与睡前收尾' },
+          { id: 'grocery', title: '🛒 每周家庭常备采购', sub: '常备食材与阿姨沟通' },
+          { id: 'review', title: '🧭 周末 10 分钟复盘', sub: '清空收件箱与同步本地数据湖' }
+        ];
+
+        container.innerHTML = groups.map(function (g) {
+          const items = state.routines.filter(function (r) { return r.group === g.id; });
+          const doneCount = items.filter(function (r) { return r.done; }).length;
+          return (
+            '<div class="rounded-xl border border-slate-200 bg-slate-50/40 p-4 flex flex-col gap-3">' +
+            '  <div class="flex items-center justify-between gap-2">' +
+            '    <div>' +
+            '      <h3 class="text-sm font-bold text-slate-900">' + escapeHtml(g.title) + '</h3>' +
+            '      <p class="text-[11px] text-slate-500">' + escapeHtml(g.sub) + '</p>' +
+            '    </div>' +
+            '    <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">' + doneCount + '/' + items.length + '</span>' +
+            '  </div>' +
+            '  <div class="space-y-2">' +
+            (items.length === 0
+              ? '<div class="text-xs text-slate-400 py-2">暂无条目</div>'
+              : items.map(function (r) {
+                  return (
+                    '<div class="bg-white rounded-lg border border-slate-200/80 px-3 py-2.5 flex items-center justify-between gap-2">' +
+                    '  <button type="button" data-routine-toggle="' + r.id + '" class="flex items-center gap-2.5 text-left flex-1 min-w-0">' +
+                    '    <span class="w-4 h-4 rounded border flex items-center justify-center shrink-0 ' +
+                    (r.done ? 'bg-emerald-600 border-emerald-600 text-white' : 'border-slate-300 bg-white') +
+                    '">' + (r.done ? '<i data-lucide="check" class="w-3 h-3"></i>' : '') + '</span>' +
+                    '    <span class="text-xs sm:text-sm ' + (r.done ? 'line-through text-slate-400' : 'text-slate-800') + '">' + escapeHtml(r.title) + '</span>' +
+                    '  </button>' +
+                    '  <div class="flex items-center gap-1 shrink-0">' +
+                    (r.shareWechat ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">微信</span>' : '') +
+                    '    <button type="button" data-routine-del="' + r.id + '" class="p-1 text-slate-300 hover:text-rose-600 rounded" title="删除"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>' +
+                    '  </div>' +
+                    '</div>'
+                  );
+                }).join('')) +
+            '  </div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderProjects() {
+        const container = document.getElementById('projects-container');
+        if (!container) return;
+
+        if (state.projects.length === 0) {
+          container.innerHTML = '<div class="col-span-full text-xs text-slate-400 py-8 text-center border border-dashed border-slate-200 rounded-xl">暂无长线项目卡，点右上角新建一张吧。</div>';
+          return;
+        }
+
+        container.innerHTML = state.projects.map(function (p) {
+          return (
+            '<div class="rounded-2xl border border-slate-200 bg-white p-4 flex flex-col justify-between gap-3.5 shadow-xs hover:border-slate-300 transition">' +
+            '  <div class="space-y-3">' +
+            '    <div class="flex items-start justify-between gap-2">' +
+            '      <h3 class="text-sm sm:text-base font-bold text-slate-900">' + escapeHtml(p.name) + '</h3>' +
+            '      <div class="flex items-center gap-1 shrink-0">' +
+            '        <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">' + escapeHtml(p.status) + '</span>' +
+            '        <button type="button" data-proj-del="' + p.id + '" class="p-1 text-slate-300 hover:text-rose-600 rounded" title="删除项目"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>' +
+            '      </div>' +
+            '    </div>' +
+            '    <div class="space-y-2 text-xs">' +
+            '      <div class="p-2.5 rounded-lg bg-amber-50/70 border border-amber-100">' +
+            '        <span class="font-bold text-amber-900">当前卡点：</span>' +
+            '        <span class="text-amber-800">' + escapeHtml(p.blocker || '暂无明显阻塞') + '</span>' +
+            '      </div>' +
+            '      <div class="p-2.5 rounded-lg bg-indigo-50/70 border border-indigo-100">' +
+            '        <span class="font-bold text-indigo-900">下一步最小动作：</span>' +
+            '        <span class="text-indigo-800">' + escapeHtml(p.nextAction) + '</span>' +
+            '      </div>' +
+            (p.decisions && p.decisions.length > 0
+              ? '<div><div class="font-semibold text-slate-500 mb-1">已定决策（避免反复纠结）：</div><div class="flex flex-wrap gap-1.5">' +
+                p.decisions.map(function (d) {
+                  return '<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px]">' + escapeHtml(d) + '</span>';
+                }).join('') +
+                '</div></div>'
+              : '') +
+            '    </div>' +
+            '  </div>' +
+            '  <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">' +
+            '    <button type="button" data-proj-push="' + p.id + '" class="pill-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800">' +
+            '      <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>' +
+            '      <span>把“下一步”推送到今日驾驶舱</span>' +
+            '    </button>' +
+            '  </div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // ==================== WECHAT & OBSIDIAN GENERATORS ====================
+
+      function generateWechatText(preset) {
+        const today = formatDateStr();
+        const lines = [];
+        if (preset === 'nanny') {
+          lines.push('🛒 家庭采购与日常提醒（' + today + '）');
+          lines.push('');
+          const grocery = state.routines.filter(function (r) { return r.group === 'grocery' && !r.done; });
+          const sharedLow = state.tasks.filter(function (t) { return t.shareWechat && !t.done && (t.context === 'low' || t.context === 'family'); });
+          if (grocery.length) {
+            lines.push('【常备采购/餐食】');
+            grocery.forEach(function (r) { lines.push('☐ ' + r.title); });
+            lines.push('');
+          }
+          if (sharedLow.length) {
+            lines.push('【今日顺便留意】');
+            sharedLow.forEach(function (t) { lines.push('☐ ' + t.title); });
+          }
+          if (!grocery.length && !sharedLow.length) {
+            lines.push('目前没有待补货或特别提醒事项，辛苦阿姨啦！');
+          }
+        } else if (preset === 'all') {
+          lines.push('🎯 今日必做清单（' + today + '）');
+          lines.push('');
+          const top3 = state.tasks.filter(function (t) { return t.pinnedTop3; });
+          if (top3.length === 0) {
+            lines.push('今日暂未置顶必做事项。');
+          } else {
+            top3.forEach(function (t, i) {
+              lines.push((t.done ? '☑ ' : '☐ ') + (i + 1) + '. ' + t.title);
+            });
+          }
+        } else {
+          lines.push('🏠 家庭今日协同清单（' + today + '）');
+          lines.push('');
+          const sharedTasks = state.tasks.filter(function (t) { return t.shareWechat && !t.done; });
+          const sharedRoutines = state.routines.filter(function (r) { return r.shareWechat && !r.done; });
+          if (sharedTasks.length) {
+            lines.push('【重点待办】');
+            sharedTasks.forEach(function (t) { lines.push('☐ ' + t.title); });
+            lines.push('');
+          }
+          if (sharedRoutines.length) {
+            lines.push('【日常节律 & 采购】');
+            sharedRoutines.forEach(function (r) { lines.push('☐ ' + r.title); });
+          }
+          if (!sharedTasks.length && !sharedRoutines.length) {
+            lines.push('今日家庭协同事项已全部完成！');
+          }
+        }
+        return lines.join('\n');
+      }
+
+      function generateObsidianMarkdown() {
+        const d = new Date();
+        const isoDate = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const lines = [
+          '---',
+          'date: ' + isoDate,
+          'type: lifeos-daily-snapshot',
+          'privacy_level: L2',
+          'tags: [lifeos, personal-data-lake]',
+          '---',
+          '',
+          '# LifeOS 每日驾驶舱快照（' + isoDate + '）',
+          '',
+          '## 🎯 今日必做 Top 3'
+        ];
+
+        const top3 = state.tasks.filter(function (t) { return t.pinnedTop3; });
+        if (top3.length === 0) {
+          lines.push('- （未设置）');
+        } else {
+          top3.forEach(function (t) {
+            lines.push('- [' + (t.done ? 'x' : ' ') + '] [' + t.priority + '] ' + t.title + ' `' + getContextLabel(t.context) + '`');
+          });
+        }
+
+        lines.push('', '## 🧠 优先级四象限（未完成）');
+        ['P0', 'P1', 'P2', 'P3'].forEach(function (pk) {
+          const items = state.tasks.filter(function (t) { return !t.done && t.priority === pk; });
+          if (items.length > 0) {
+            lines.push('### ' + PRIORITY_META[pk].label);
+            items.forEach(function (t) {
+              lines.push('- [ ] ' + t.title + (t.shareWechat ? ' #微信协同' : ''));
+            });
+          }
+        });
+
+        lines.push('', '## 🧭 长线项目快照');
+        state.projects.forEach(function (p) {
+          lines.push('- **' + p.name + '**（' + p.status + '）');
+          lines.push('  - 卡点：' + (p.blocker || '无'));
+          lines.push('  - 下一步：' + p.nextAction);
+        });
+
+        if (state.inbox.length > 0) {
+          lines.push('', '## 📥 待分诊语音/思绪收件箱');
+          state.inbox.forEach(function (item) {
+            lines.push('- ' + item.text + '（' + item.createdAt + '）');
+          });
+        }
+
+        return lines.join('\n');
+      }
+
+      // ==================== SMART TEXT SPLITTER ====================
+
+      function splitMessyText(raw) {
+        const cleaned = raw.trim();
+        if (!cleaned) return [];
+        const parts = cleaned
+          .split(/[\n\r]+|[。！？；;]+|(?:\s*(?:还有|另外|顺便|对了|以及|然后)[，,：:\s]*)/g)
+          .map(function (s) { return s.replace(/^[，,、\s\-\d.]+/, '').trim(); })
+          .filter(function (s) { return s.length >= 2; });
+        return parts.length > 0 ? parts : [cleaned];
+      }
+
+      // ==================== EVENT HANDLERS ====================
+
+      // Navigation Tabs
+      document.querySelectorAll('.nav-tab').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.activeTab = btn.getAttribute('data-tab');
+          saveState();
+          renderAll();
+        });
+      });
+
+      // Quick Capture button -> jump to triage & focus textarea
+      document.getElementById('btn-quick-capture').addEventListener('click', function () {
+        state.activeTab = 'triage';
+        saveState();
+        renderAll();
+        const ta = document.getElementById('brain-dump-input');
+        if (ta) ta.focus();
+      });
+
+      // Context filter clicks (delegated)
+      document.getElementById('context-filter-bar').addEventListener('click', function (e) {
+        const btn = e.target.closest('.ctx-pill');
+        if (!btn) return;
+        state.activeContext = btn.getAttribute('data-context');
+        state.spotlightSkipIndex = 0;
+        saveState();
+        renderCockpit();
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      // Show done toggle
+      document.getElementById('toggle-show-done').addEventListener('change', function (e) {
+        state.showDone = e.target.checked;
+        saveState();
+        renderCockpit();
+        if (window.lucide) window.lucide.createIcons();
+      });
+
+      // Spotlight actions (delegated)
+      document.getElementById('spotlight-card').addEventListener('click', function (e) {
+        const doneBtn = e.target.closest('.btn-spot-done');
+        if (doneBtn) {
+          const id = doneBtn.getAttribute('data-complete-id');
+          const task = state.tasks.find(function (t) { return t.id === id; });
+          if (task) {
+            task.done = true;
+            saveState();
+            renderAll();
+            showToast('已完成：' + task.title, 'success');
+          }
+          return;
+        }
+        if (e.target.closest('#btn-spot-next')) {
+          state.spotlightSkipIndex += 1;
+          saveState();
+          renderCockpit();
+          if (window.lucide) window.lucide.createIcons();
+          return;
+        }
+        if (e.target.closest('#btn-spotlight-goto-triage')) {
+          state.activeTab = 'triage';
+          saveState();
+          renderAll();
+        }
+      });
+
+      // Task actions (delegated across cockpit & matrix)
+      document.querySelector('main').addEventListener('click', function (e) {
+        const actionBtn = e.target.closest('[data-action]');
+        if (!actionBtn) return;
+        const action = actionBtn.getAttribute('data-action');
+        const id = actionBtn.getAttribute('data-id');
+        const task = state.tasks.find(function (t) { return t.id === id; });
+        if (!task) return;
+
+        if (action === 'toggle-done') {
+          task.done = !task.done;
+          saveState();
+          renderAll();
+          if (task.done) showToast('漂亮，又清掉一件！', 'success');
+        } else if (action === 'toggle-top3') {
+          if (!task.pinnedTop3) {
+            const currentTop3Count = state.tasks.filter(function (t) { return t.pinnedTop3; }).length;
+            if (currentTop3Count >= 3) {
+              showToast('今日必做已满 3 件！请先完成或移出 1 件，保持聚焦。', 'warn');
+              return;
+            }
+            task.pinnedTop3 = true;
+            showToast('已加入今日必做 Top 3', 'success');
+          } else {
+            task.pinnedTop3 = false;
+            showToast('已移出今日必做');
+          }
+          saveState();
+          renderAll();
+        } else if (action === 'toggle-wechat') {
+          task.shareWechat = !task.shareWechat;
+          saveState();
+          renderAll();
+          showToast(task.shareWechat ? '已标记为微信协同项' : '已取消微信协同标记');
+        } else if (action === 'delete-task') {
+          state.tasks = state.tasks.filter(function (t) { return t.id !== id; });
+          saveState();
+          renderAll();
+          showToast('已删除该事项');
+        }
+      });
+
+      // Brain dump buttons
+      document.getElementById('btn-smart-split').addEventListener('click', function () {
+        const ta = document.getElementById('brain-dump-input');
+        const items = splitMessyText(ta.value);
+        if (items.length === 0) {
+          showToast('先输入或说一段想法再拆解哦', 'warn');
+          return;
+        }
+        const nowStr = '刚刚';
+        items.forEach(function (text) {
+          state.inbox.push({ id: uid('inb'), text: text, createdAt: nowStr });
+        });
+        ta.value = '';
+        saveState();
+        renderAll();
+        showToast('已自动拆解为 ' + items.length + ' 条独立思绪，开始逐条分诊！', 'success');
+      });
+
+      document.getElementById('btn-add-single').addEventListener('click', function () {
+        const ta = document.getElementById('brain-dump-input');
+        const text = ta.value.trim();
+        if (!text) {
+          showToast('内容为空', 'warn');
+          return;
+        }
+        state.inbox.push({ id: uid('inb'), text: text, createdAt: '刚刚' });
+        ta.value = '';
+        saveState();
+        renderAll();
+        showToast('已存入收件箱', 'success');
+      });
+
+      document.getElementById('btn-fill-sample-dump').addEventListener('click', function () {
+        const ta = document.getElementById('brain-dump-input');
+        ta.value = '明天中午抽5分钟给义乌4S店打个电话问报废补贴时限，还有家里鸡蛋和如实酸奶快没了记得让阿姨补货，对了晚上抽空把Obsidian目录建起来，另外顺便看看下周羽毛球场能不能订到';
+        ta.focus();
+      });
+
+      // Voice Dictation (Web Speech API)
+      document.getElementById('btn-voice-dictate').addEventListener('click', function () {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const btn = document.getElementById('btn-voice-dictate');
+        const label = document.getElementById('voice-btn-label');
+
+        if (!SpeechRecognition) {
+          showToast('当前浏览器不支持网页直录，请直接用 iPhone 键盘麦克风或快捷指令听写粘贴', 'warn');
+          return;
+        }
+
+        if (isRecording && recognition) {
+          recognition.stop();
+          return;
+        }
+
+        try {
+          recognition = new SpeechRecognition();
+          recognition.lang = 'zh-CN';
+          recognition.continuous = true;
+          recognition.interimResults = false;
+
+          recognition.onstart = function () {
+            isRecording = true;
+            btn.classList.add('recording-pulse', 'bg-rose-600', 'text-white');
+            btn.classList.remove('bg-rose-50', 'text-rose-700');
+            label.textContent = '正在听写…点此停止';
+          };
+
+          recognition.onresult = function (event) {
+            const ta = document.getElementById('brain-dump-input');
+            let added = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              if (event.results[i].isFinal) {
+                added += event.results[i][0].transcript;
+              }
+            }
+            if (added) {
+              ta.value = (ta.value ? ta.value + '，' : '') + added;
+            }
+          };
+
+          recognition.onerror = function () {
+            showToast('麦克风权限受限或无法启动，可用手机输入法语音键直接输入', 'warn');
+          };
+
+          recognition.onend = function () {
+            isRecording = false;
+            btn.classList.remove('recording-pulse', 'bg-rose-600', 'text-white');
+            btn.classList.add('bg-rose-50', 'text-rose-700');
+            label.textContent = '开始语音听写';
+          };
+
+          recognition.start();
+        } catch (err) {
+          showToast('无法启动语音听写，请直接用手机语音键盘输入', 'warn');
+        }
+      });
+
+      // Triage card interactions (delegated)
+      document.getElementById('triage-card-container').addEventListener('click', function (e) {
+        const pill = e.target.closest('.triage-pill');
+        if (pill) {
+          const field = pill.getAttribute('data-triage-field');
+          const val = pill.getAttribute('data-triage-val');
+          triageDraft[field] = val;
+          renderTriageView();
+          if (window.lucide) window.lucide.createIcons();
+          return;
+        }
+
+        if (e.target.closest('#btn-triage-drop')) {
+          state.inbox.shift();
+          saveState();
+          renderAll();
+          showToast('已清理掉一条噪音，大脑更轻了！');
+          return;
+        }
+
+        if (e.target.closest('#btn-triage-confirm')) {
+          if (state.inbox.length === 0) return;
+          const editInput = document.getElementById('triage-edit-text');
+          const title = (editInput ? editInput.value.trim() : '') || state.inbox[0].text;
+          const calc = computeTriagePriority(triageDraft.impact, triageDraft.urgency);
+          const currentTop3Count = state.tasks.filter(function (t) { return t.pinnedTop3; }).length;
+          const autoPin = calc.priority === 'P0' && currentTop3Count < 3;
+
+          state.tasks.unshift({
+            id: uid('t'),
+            title: title,
+            priority: calc.priority,
+            context: triageDraft.context,
+            pinnedTop3: autoPin,
+            shareWechat: triageDraft.shareWechat,
+            done: false,
+            reason: calc.reason
+          });
+          state.inbox.shift();
+          triageDraft.shareWechat = false;
+          saveState();
+          renderAll();
+          showToast(autoPin ? '已归类为 P0 并自动置顶到今日 Top 3' : '已归类为 ' + calc.priority, 'success');
+        }
+      });
+
+      document.getElementById('triage-card-container').addEventListener('change', function (e) {
+        if (e.target && e.target.id === 'triage-wechat-toggle') {
+          triageDraft.shareWechat = e.target.checked;
+        }
+      });
+
+      // Routines interactions
+      document.getElementById('routines-container').addEventListener('click', function (e) {
+        const toggleBtn = e.target.closest('[data-routine-toggle]');
+        if (toggleBtn) {
+          const id = toggleBtn.getAttribute('data-routine-toggle');
+          const item = state.routines.find(function (r) { return r.id === id; });
+          if (item) {
+            item.done = !item.done;
+            saveState();
+            renderRoutines();
+            if (window.lucide) window.lucide.createIcons();
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-routine-del]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-routine-del');
+          state.routines = state.routines.filter(function (r) { return r.id !== id; });
+          saveState();
+          renderRoutines();
+          if (window.lucide) window.lucide.createIcons();
+          showToast('已删除节律项');
+        }
+      });
+
+      document.getElementById('btn-reset-routines').addEventListener('click', function () {
+        state.routines.forEach(function (r) { r.done = false; });
+        saveState();
+        renderRoutines();
+        if (window.lucide) window.lucide.createIcons();
+        showToast('已重置所有固定节律勾选，开启新的一轮！', 'success');
+      });
+
+      document.getElementById('btn-add-routine-open').addEventListener('click', function () {
+        openModal('modal-routine');
+      });
+
+      document.getElementById('form-add-routine').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const group = document.getElementById('routine-group-select').value;
+        const title = document.getElementById('routine-title-input').value.trim();
+        const shareWechat = document.getElementById('routine-wechat-check').checked;
+        if (!title) return;
+        state.routines.push({ id: uid('r'), group: group, title: title, done: false, shareWechat: shareWechat });
+        document.getElementById('routine-title-input').value = '';
+        document.getElementById('routine-wechat-check').checked = false;
+        closeModal('modal-routine');
+        saveState();
+        renderRoutines();
+        if (window.lucide) window.lucide.createIcons();
+        showToast('已添加到固定节律', 'success');
+      });
+
+      // Projects interactions
+      document.getElementById('projects-container').addEventListener('click', function (e) {
+        const pushBtn = e.target.closest('[data-proj-push]');
+        if (pushBtn) {
+          const id = pushBtn.getAttribute('data-proj-push');
+          const proj = state.projects.find(function (p) { return p.id === id; });
+          if (proj) {
+            state.tasks.unshift({
+              id: uid('t'),
+              title: '【' + proj.name + '】' + proj.nextAction,
+              priority: 'P1',
+              context: 'deep',
+              pinnedTop3: false,
+              shareWechat: false,
+              done: false,
+              reason: '来自长线项目卡推送的最小行动'
+            });
+            state.activeTab = 'cockpit';
+            state.activeContext = 'all';
+            saveState();
+            renderAll();
+            showToast('已推送到今日驾驶舱！', 'success');
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-proj-del]');
+        if (delBtn) {
+          const id = delBtn.getAttribute('data-proj-del');
+          state.projects = state.projects.filter(function (p) { return p.id !== id; });
+          saveState();
+          renderProjects();
+          if (window.lucide) window.lucide.createIcons();
+          showToast('已删除项目卡');
+        }
+      });
+
+      document.getElementById('btn-add-project-open').addEventListener('click', function () {
+        openModal('modal-project');
+      });
+
+      document.getElementById('form-add-project').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const name = document.getElementById('proj-name-input').value.trim();
+        const blocker = document.getElementById('proj-blocker-input').value.trim();
+        const nextAction = document.getElementById('proj-next-input').value.trim();
+        const decisionRaw = document.getElementById('proj-decision-input').value.trim();
+        if (!name || !nextAction) return;
+        const decisions = decisionRaw
+          ? decisionRaw.split(/[，,]+/).map(function (s) { return s.trim(); }).filter(Boolean)
+          : [];
+        state.projects.unshift({
+          id: uid('p'),
+          name: name,
+          status: '推进中',
+          blocker: blocker || '暂无明显阻塞',
+          nextAction: nextAction,
+          decisions: decisions
+        });
+        e.target.reset();
+        closeModal('modal-project');
+        saveState();
+        renderProjects();
+        if (window.lucide) window.lucide.createIcons();
+        showToast('已创建长线项目卡', 'success');
+      });
+
+      // Modals open/close
+      function openModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('hidden');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function closeModal(id) {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      }
+
+      document.querySelectorAll('[data-close-modal]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          closeModal(btn.getAttribute('data-close-modal'));
+        });
+      });
+
+      // WeChat modal
+      document.getElementById('btn-open-wechat').addEventListener('click', function () {
+        document.getElementById('wechat-preview-text').value = generateWechatText(state.wechatPreset);
+        openModal('modal-wechat');
+      });
+
+      document.querySelectorAll('.wechat-preset-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.wechatPreset = btn.getAttribute('data-wechat-preset');
+          document.querySelectorAll('.wechat-preset-btn').forEach(function (b) {
+            const active = b === btn;
+            b.className = 'wechat-preset-btn pill-btn px-3 py-1.5 rounded-lg text-xs font-medium ' +
+              (active ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
+          });
+          document.getElementById('wechat-preview-text').value = generateWechatText(state.wechatPreset);
+        });
+      });
+
+      document.getElementById('btn-copy-wechat').addEventListener('click', function () {
+        const text = document.getElementById('wechat-preview-text').value;
+        copyText(text, '微信协同清单已复制，直接去群里粘贴即可！');
+      });
+
+      // Cloud Sync & Obsidian modal
+      document.getElementById('btn-open-obsidian').addEventListener('click', function () {
+        document.getElementById('obsidian-md-preview').value = generateObsidianMarkdown();
+        const tIn = document.getElementById('cloud-token-input');
+        const gIn = document.getElementById('cloud-gist-input');
+        if (tIn) tIn.value = cloudCfg.token;
+        if (gIn) gIn.value = cloudCfg.gistId;
+        updateCloudUI();
+        openModal('modal-obsidian');
+      });
+
+      document.getElementById('btn-sync-now').addEventListener('click', function () {
+        syncFromCloud(false);
+      });
+
+      document.getElementById('btn-cloud-init').addEventListener('click', function () {
+        initPrivateGist();
+      });
+
+      document.getElementById('btn-cloud-save-pull').addEventListener('click', function () {
+        const tVal = document.getElementById('cloud-token-input').value.trim();
+        const gVal = document.getElementById('cloud-gist-input').value.trim();
+        if (!tVal || !gVal) {
+          showToast('请填好 Token 和 Gist ID（首次可点“一键初始化”）', 'warn');
+          return;
+        }
+        cloudCfg.token = tVal;
+        cloudCfg.gistId = gVal;
+        saveCloudCfg();
+        syncFromCloud(false);
+      });
+
+      document.getElementById('btn-cloud-test-voice').addEventListener('click', async function () {
+        if (!isCloudReady()) {
+          showToast('请先完成上方云端空间初始化或配置', 'warn');
+          return;
+        }
+        try {
+          updateCloudUI('正在模拟 iPhone 快捷指令发送语音...');
+          const res = await fetch('https://api.github.com/gists/' + encodeURIComponent(cloudCfg.gistId) + '/comments', {
+            method: 'POST',
+            headers: ghHeaders(),
+            body: JSON.stringify({ body: '测试语音：明早出门前给车充好电，还有顺便问下儿子周末羽毛球时间' })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          await syncFromCloud(false);
+          closeModal('modal-obsidian');
+        } catch (err) {
+          showToast('模拟推送失败：' + err.message, 'warn');
+        }
+      });
+
+      document.getElementById('btn-cloud-disconnect').addEventListener('click', function () {
+        cloudCfg = { token: '', gistId: '', lastSync: '' };
+        saveCloudCfg();
+        document.getElementById('cloud-token-input').value = '';
+        document.getElementById('cloud-gist-input').value = '';
+        showToast('已清除本机云同步密钥');
+      });
+
+      document.getElementById('btn-copy-shortcut-url').addEventListener('click', function () {
+        const val = document.getElementById('shortcut-url-preview').value;
+        if (!val.startsWith('https://')) {
+          showToast('请先在“双端云同步”完成一键初始化', 'warn');
+          return;
+        }
+        copyText(val, '快捷指令推送 URL 已复制！');
+      });
+
+      document.getElementById('btn-copy-shortcut-auth').addEventListener('click', function () {
+        const val = document.getElementById('shortcut-auth-preview').value;
+        if (!cloudCfg.token) {
+          showToast('请先填写 GitHub Token', 'warn');
+          return;
+        }
+        copyText(val, 'Authorization 请求头已复制！');
+      });
+
+      document.querySelectorAll('.obs-tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const target = btn.getAttribute('data-obs-tab');
+          document.querySelectorAll('.obs-tab-btn').forEach(function (b) {
+            const active = b === btn;
+            b.className = 'obs-tab-btn shrink-0 pb-2.5 px-2 text-xs sm:text-sm border-b-2 ' +
+              (active ? 'font-semibold border-slate-900 text-slate-900' : 'font-medium border-transparent text-slate-500 hover:text-slate-800');
+          });
+          ['cloud', 'iphone', 'md', 'backup'].forEach(function (panel) {
+            document.getElementById('obs-panel-' + panel).classList.toggle('hidden', panel !== target);
+          });
+          if (target === 'md') {
+            document.getElementById('obsidian-md-preview').value = generateObsidianMarkdown();
+          } else {
+            updateCloudUI();
+          }
+        });
+      });
+
+      document.getElementById('btn-copy-md').addEventListener('click', function () {
+        copyText(document.getElementById('obsidian-md-preview').value, 'Obsidian Markdown 已复制！');
+      });
+
+      document.getElementById('btn-download-md').addEventListener('click', function () {
+        const content = document.getElementById('obsidian-md-preview').value;
+        const d = new Date();
+        const fname = 'LifeOS-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.md';
+        const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已下载 ' + fname + '，可直接放入 Obsidian 库', 'success');
+      });
+
+      document.getElementById('btn-export-json').addEventListener('click', function () {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'lifeos-backup.json';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('JSON 备份已导出', 'success');
+      });
+
+      document.getElementById('input-import-json').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!parsed || !Array.isArray(parsed.tasks)) {
+              showToast('JSON 文件格式不正确', 'warn');
+              return;
+            }
+            state = Object.assign(getDefaultState(), parsed);
+            saveState();
+            renderAll();
+            closeModal('modal-obsidian');
+            showToast('数据已成功恢复！', 'success');
+          } catch (err) {
+            showToast('解析 JSON 失败，请检查文件', 'warn');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', function () {
+        state = getDefaultState();
+        saveState();
+        renderAll();
+        closeModal('modal-obsidian');
+        showToast('已恢复初始示例数据');
+      });
+
+      // Check URL ?quick= parameter for iPhone Shortcuts integration
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const quick = params.get('quick');
+        if (quick && quick.trim()) {
+          const splitItems = splitMessyText(quick);
+          splitItems.forEach(function (txt) {
+            state.inbox.unshift({ id: uid('inb'), text: txt, createdAt: '来自快捷指令' });
+          });
+          state.activeTab = 'triage';
+          saveState();
+          showToast('已从快捷指令导入 ' + splitItems.length + ' 条语音速记！', 'success');
+        }
+      } catch (e) {
+        // Ignore URL parsing errors
+      }
+
+      // Initial render & auto-pull from cloud if configured
+      renderAll();
+      updateCloudUI();
+      if (isCloudReady()) {
+        syncFromCloud(true);
+      }
+    })();
+  </script>
+</body>
+</html>
